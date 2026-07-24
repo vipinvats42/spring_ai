@@ -2,6 +2,8 @@ package com.pranshi.ai.Springai.controller;
 
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,6 +31,9 @@ public class PromptTemplateController {
     }
 
 
+    @Value("classpath:promptTemplate\\userPromptTemplate.st")
+    Resource userPromptTemplate;
+
     @GetMapping("/email")
     public String emailResponse(@RequestParam String customerName,
             @RequestParam("customerMessage") String customerMessage) {
@@ -38,7 +43,7 @@ public class PromptTemplateController {
                         you are a professional customer service assistant which help in drafting email 
                         responses to improve the productivity of the customer support team
                         """)
-                .user(promptTemplateSpec -> promptTemplateSpec.text(promptTemplate)
+                .user(promptTemplateSpec -> promptTemplateSpec.text(userPromptTemplate)
                         .param("customerName", customerName)
                         .param("customerMessage",customerMessage))
                 .call().content();
