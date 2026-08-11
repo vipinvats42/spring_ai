@@ -2,24 +2,48 @@ spring:
   application:
     name: Springai
 
+  datasource:
+    url: jdbc:h2:file:C:/Users/Avisha/h2database/chatmemory;AUTO_SERVER=true
+    driver-class-name: org.h2.Driver
+    username: vipin
+    password: password
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  docker:
+    compose:
+      stop:
+        command: down
 
   ai:
     openai:
       api-key: ${OPEN_API_KEY}
 
+    vectorstore:
+      qdrant:
+        host: localhost
+        port: 6334
+        collection-name: pranshi
+        initialize-schema: true
 
-
-
-
+  chat:
+    memory:
+      repository:
+        jdbc:
+          initialize-schema: always
+          schema: classpath:/schema/schema-h2db.sql
 
 logging:
-   level:
-     org:
-       springframework:
-         ai:
-           chat:
-             client:
-               advisor: DEBUG
-   pattern:
-      console: "%green(%d{HH:mm:ss.SSS}) %blue(%-5level) %red([%thread]) %yellow(%logger{15}) - %msg%n" 
-                
+  level:
+    org:
+      springframework:
+        ai:
+          chat:
+            client:
+              advisor: DEBUG
+
+  pattern:
+    console: "%green(%d{HH:mm:ss.SSS}) %blue(%-5level) %red([%thread]) %yellow(%logger{15}) - %msg%n"
