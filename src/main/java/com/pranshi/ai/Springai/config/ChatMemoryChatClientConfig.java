@@ -1,6 +1,9 @@
 package com.pranshi.ai.Springai.config;
 
 
+import com.pranshi.ai.Springai.advisors.TokenUsageAuditAdvisor;
+import com.pranshi.ai.Springai.rag.PIIMaskingDocumentPostProcessor;
+import org.springframework.ai.chat.cache.semantic.SemanticCacheAdvisor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
@@ -9,6 +12,10 @@ import org.springframework.ai.chat.client.advisor.api.MemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.memory.repository.jdbc.JdbcChatMemoryRepository;
+import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
+import org.springframework.ai.rag.preretrieval.query.transformation.TranslationQueryTransformer;
+import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,10 +32,30 @@ public class ChatMemoryChatClientConfig {
 
 
     @Bean("ChatMemoryChatClient")
-    public ChatClient chatClient(ChatClient.Builder chatClientBuilder, ChatMemory chatMemory){
+    public ChatClient chatClient(ChatClient.Builder chatClientBuilder, ChatMemory chatMemory
+            ,RetrievalAugmentationAdvisor  retrievalAugmentationAdvisor, SemanticCacheAdvisor semanticCacheAdvisor) {
         Advisor loggerAdvisor = new SimpleLoggerAdvisor();
-        Advisor memoryAdvisor=MessageChatMemoryAdvisor.builder(chatMemory).build();
+        Advisor tokenUsageAdvisor = new TokenUsageAuditAdvisor();
+        Advisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory).build();
+        return chatClientBuilder
+                .defaultAdvisors(List.of(loggerAdvisor, memoryAdvisor,tokenUsageAdvisor,
+                        retrievalAugmentationAdvisor,semanticCacheAdvisor))
+                .build();
+    }
 
-        return chatClientBuilder.defaultAdvisors(List.of(loggerAdvisor,memoryAdvisor)).build();
+
+
+    @Bean
+    RetrievalAugmentationAdvisor retrievalAugmentationAdvisor(VectorStore vectorStore,ChatClient.Builder chatBuilder){
+     return RetrievalAugmentationAdvisor.builder()
+
+             .queryTransformers(TranslationQueryTransformer.builder().chatClientBuilder(chatBuilder.clone())
+                     .targetLanguage("english").build())
+             .documentRetriever(VectorStoreDocumentRetriever.builder().vectorStore(vectorStore)
+                      .topK(3).similarityThreshold(0.5)
+                     .build())
+             .documentPostProcessors(PIIMaskingDocumentPostProcessor.builder())
+             .build();
+
     }
 }
