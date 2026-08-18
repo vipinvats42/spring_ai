@@ -38,7 +38,7 @@ public class HelpDeskTools {
         logger.info("Fetching tickets for user: {}", username);
         List<HelpDeskTicket> tickets =  helpDeskTicketService.getTicketsByUsername(username);
         logger.info("Found {} tickets for user: {}", tickets.size(), username);
-        // throw new RuntimeException("Unable to fetch ticket status");
+         //throw new RuntimeException("Unable to fetch ticket status");
         return tickets;
     }
 }
